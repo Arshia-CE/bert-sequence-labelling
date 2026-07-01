@@ -5,9 +5,10 @@ import json
 import os
 import re
 import sys
-from collections import defaultdict
+from collections import defaultdict, Counter
 from typing import Dict, List, Tuple
 import numpy as np
+from tqdm import tqdm
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -71,6 +72,49 @@ def stratified_sample(examples: List, intents: List[str], n: int, seed: int = 42
         remaining = [i for i in range(total) if i not in set(selected)]
         extra = rng.choice(remaining, size=n - len(selected), replace=False)
         selected.extend(int(x) for x in extra)
+    return sorted(selected[:n])
+
+
+def rare_slot_sample(examples: List, n: int, seed: int = 42) -> List[int]:
+    """Select ``n`` sentences maximizing *rare slot-type* coverage.
+
+    Each sentence's stratum is the **rarest slot tag it contains** (by global frequency over ``examples``); sentences
+    with no slot form an ``__O_only__`` stratum.  Strata are visited rarest-first
+    in round-robin passes, taking one (seeded-random) sentence each pass, so the
+    ``n`` picks spread across as many distinct — especially rare — slot types as
+    possible.  Returns the selected indices.
+    """
+    rng = np.random.default_rng(seed)
+    freq = Counter(t for _, tags in examples for t in tags if t != "O")
+
+    by_stratum: Dict[str, List[int]] = defaultdict(list)
+    for i, (_, tags) in enumerate(examples):
+        present = [t for t in tags if t != "O"]
+        key = min(present, key=lambda t: (freq[t], t)) if present else "__O_only__"
+        by_stratum[key].append(i)
+
+    for idxs in by_stratum.values():
+        rng.shuffle(idxs)
+
+    # rarest slot first; the "no slot" stratum is always visited last
+    def rarity(k: str):
+        return float("inf") if k == "__O_only__" else freq[k]
+
+    order = sorted(by_stratum, key=lambda k: (rarity(k), k))
+
+    selected: List[int] = []
+    pos = {k: 0 for k in by_stratum}
+    while len(selected) < n:
+        progressed = False
+        for k in order:
+            if len(selected) >= n:
+                break
+            if pos[k] < len(by_stratum[k]):
+                selected.append(by_stratum[k][pos[k]])
+                pos[k] += 1
+                progressed = True
+        if not progressed:  # ran out of examples
+            break
     return sorted(selected[:n])
 
 
@@ -185,6 +229,9 @@ def main():
     ap.add_argument("--fmt", default="format2", choices=["format2", "format1"])
     ap.add_argument("--n_samples", type=int, default=20)
     ap.add_argument("--n_shots", type=int, default=4)
+    ap.add_argument("--stratify_by", default="intent", choices=["intent", "slot"],
+                    help="'intent' = proportional over intent labels; "
+                         "'slot' = rare slot-type coverage (slot-aware)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--model", default="gpt-4o-mini", help="LLM model name")
     ap.add_argument("--base_url", default=None, help="OpenAI-compatible base URL (e.g. local server)")
@@ -194,24 +241,48 @@ def main():
     ap.add_argument("--output_dir", default="outputs/part2")
     args = ap.parse_args()
 
+    for fname in ("best_model.pt", "args.json", "label_map.json"):
+        fpath = os.path.join(args.part1_run, fname)
+        if not os.path.exists(fpath):
+            ap.error(
+                f"Part-1 artifact missing: {fpath}. Train Part 1 first, e.g. "
+                f"`python src/train.py --output_dir {args.part1_run}`."
+            )
+
     os.makedirs(args.output_dir, exist_ok=True)
     utils.set_seed(args.seed)
 
     ds = data_mod.load_dataset(args.data_dir, fmt=args.fmt)
     allowed = set(ds["labels"])
 
-    sel = stratified_sample(ds["test"], ds["test_intents"], args.n_samples, seed=args.seed)
+    # Select the 20 test samples (intent- or slot-stratified) 
+    if args.stratify_by == "slot":
+        sel = rare_slot_sample(ds["test"], args.n_samples, seed=args.seed)
+    else:
+        sel = stratified_sample(ds["test"], ds["test_intents"], args.n_samples, seed=args.seed)
     samples = [ds["test"][i] for i in sel]
-    print(f"Selected {len(samples)} stratified test samples.")
+    test_slot_types = {t for _, tags in ds["test"] for t in tags if t != "O"}
+    sample_slot_types = {t for _, tags in samples for t in tags if t != "O"}
+    print(f"Selected {len(samples)} test samples (stratify_by={args.stratify_by}); "
+          f"they cover {len(sample_slot_types)}/{len(test_slot_types)} test slot types.")
 
-    # Few-shot examples from TRAIN (guaranteed disjoint from the test set).
-    rng_idx = stratified_sample(ds["train"], ds["train_intents"], args.n_shots, seed=args.seed + 1)
-    shots = [ds["train"][i] for i in rng_idx]
+    #  Few-shot examples from TRAIN, explicitly filtered to be disjoint from the test set (some train sentences appear verbatim in test). 
+    test_keys = {tuple(toks) for toks, _ in ds["test"]}
+    ok = [i for i, (toks, _) in enumerate(ds["train"]) if tuple(toks) not in test_keys]
+    sub_examples = [ds["train"][i] for i in ok]
+    sub_intents = [ds["train_intents"][i] for i in ok]
+    shot_local = stratified_sample(sub_examples, sub_intents, args.n_shots, seed=args.seed + 1)
+    shots = [sub_examples[j] for j in shot_local]
+    # hard guarantee: no shot sentence occurs in the test set
+    assert all(tuple(toks) not in test_keys for toks, _ in shots), \
+        "few-shot example leaked into the test set"
+    n_excluded = len(ds["train"]) - len(ok)
+    print(f"Few-shot: {len(shots)} shots from TRAIN "
+          f"(excluded {n_excluded} train sentences that appear verbatim in test).")
 
     y_true = [tags for _, tags in samples]
 
-    # --- LLM zero-shot & few-shot ---
-    from tqdm import tqdm
+    # LLM zero-shot & few-shot
     zero_pred, few_pred, logs = [], [], []
     for tokens, tags in tqdm(samples, desc="LLM zero+few-shot", dynamic_ncols=True):
         z_prompt = build_prompt(tokens, ds["labels"], shots=None)
@@ -226,7 +297,7 @@ def main():
                      "zero_raw": z_resp, "few_raw": f_resp,
                      "zero": z_tags, "few": f_tags})
 
-    # --- Part-1 model on the same samples ---
+    # Part-1 model on the same samples
     part1_pred = part1_predict(args.part1_run, samples, args.bert_model)
 
     m_zero = compute_metrics(y_true, zero_pred)

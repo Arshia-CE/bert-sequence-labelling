@@ -225,10 +225,21 @@ with a traditional model like BERT?*
 
 ### 5.1 Sample selection
 
-20 examples are drawn from the **test** split with **stratified sampling over
-intent labels** (`stratified_sample`). Allocation is proportional to each
-intent's frequency with a rounding repair, so the 20-example mix mirrors the test
-distribution (dominated by `flight`) and never fails on singleton intents. Using
+20 examples are drawn from the **test** split. Two stratification strategies are
+available via `--stratify_by`:
+
+- **`intent`** (default, `stratified_sample`) — proportional over intent labels
+  with a rounding repair, so the mix mirrors the test intent distribution
+  (dominated by `flight`) and never fails on singleton intents.
+- **`slot`** (`rare_slot_sample`) — slot-aware, since the task itself is slot
+  labeling. Each sentence's stratum is the **rarest slot tag it contains**;
+  strata are visited rarest-first in round-robin passes, so the sample spreads
+  across as many distinct — especially rare — slot types as possible. On this
+  test set it covers **~57/100** slot types in 20 sentences, versus **~30/100**
+  for intent stratification, giving a stricter, more representative slot-label
+  evaluation. Use `--stratify_by slot` when rare-slot coverage matters.
+
+Either way the script prints how many test slot types the 20 samples cover, and
 `--seed` makes the selection reproducible. The **same 20 sentences** are scored
 by all three methods so the comparison is fair.
 
@@ -259,8 +270,11 @@ Tags:
 
 **Few-shot prompt template** — identical, with a small `Examples:` block added
 before the query (each example is `Tokens: [...]` / `Tags: [...]`). The
-few-shot examples are sampled from the **training** split, so they are
-**guaranteed disjoint from the test set** (the brief forbids reusing test items):
+few-shot examples are sampled from the **training** split. Note that ~15 train
+sentences appear *verbatim* in the test set, so drawing from train is **not**
+disjoint by itself; the code therefore **explicitly filters out any train
+sentence whose tokens occur in the test set** before sampling shots, and asserts
+disjointness (the brief forbids reusing test items):
 
 ```
 … (same header and allowed tags) …
