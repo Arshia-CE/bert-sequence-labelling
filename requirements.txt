@@ -1,0 +1,19 @@
+# Core deep-learning stack
+torch>=2.0
+transformers>=4.30
+
+# CRF layer (imported in code as `from torchcrf import CRF`)
+pytorch-crf>=0.7.2
+
+# Sequence-labeling evaluation
+seqeval>=1.2.2
+
+# Metrics / data / plotting
+scikit-learn>=1.1
+numpy>=1.23
+pandas>=1.5
+matplotlib>=3.6
+tabulate>=0.9          # for DataFrame.to_markdown in run_experiments.py
+
+# Part 2 only (LLM prompting via an OpenAI-compatible endpoint)
+openai>=1.0

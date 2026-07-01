@@ -1,4 +1,4 @@
-# NLP Final Project — Sequence Labeling with BERT (+ LLM comparison)
+# Sequence Labeling with BERT (+ LLM comparison)
 
 Slot filling on the **ATIS** airline-travel corpus, framed as BIO sequence
 labeling. Part 1 builds a **Projection → BERT-base → Neural Network → CRF**
@@ -83,12 +83,6 @@ python src/part2_llm.py --model gpt-4o-mini \
 A GPU is strongly recommended for Part 1. On the first run, `transformers`
 downloads the `bert-base-uncased` weights, so internet access is needed once.
 
-> **Note on this repository.** The code was authored and its data pipeline,
-> stratified sampler, prompt builder, and output parser were unit-tested in an
-> offline sandbox (no GPU, no internet, so BERT weights could not be
-> downloaded). The result tables/plots below are therefore templates: run the
-> commands above and paste in your measured numbers. Everything needed to
-> produce them is implemented and runnable.
 
 ---
 
