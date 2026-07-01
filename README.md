@@ -56,6 +56,29 @@ The only preprocessing is: read the files, keep the original tokens, map tags to
 integer ids using `slot_label.txt`. That is exactly the "extract the required
 data" step the brief asks for.
 
+### Correspondence to the brief (Appendix B)
+
+Appendix B describes the dataset as a 2023, semi-automatically built **parallel
+English/Persian** corpus of the **flight / air-travel information** domain, in
+**BIO** format, with **80+ semantic classes** — and states that using **only the
+English portion** is sufficient. Every checkable property of the shipped archive
+matches that description, and the archive is exactly the English portion:
+
+- **Domain / format** — ATIS *is* the Airline Travel Information System corpus;
+  labels are BIO. 
+- **Class count** — 129 slot tags across 47 slot families, i.e. well over 80. 
+  This is *expanded* beyond the classic ~120-slot ATIS (extra types such as
+  `booking_class`, `compartment`, `return_date.*`), consistent with the brief's
+  "expanded in 2023".
+- **English only** — a byte scan of every file finds **no Persian/non-ASCII
+  content**; the Persian half simply isn't included, which the brief permits. 
+- **Same underlying corpus, re-split** — the **test split is 893 sentences**
+  (identical to the canonical ATIS test set), and **train + dev = 4978**
+  (identical to the canonical ATIS train + dev of 4478 + 500, here re-partitioned
+  ~80/20 instead of ~90/10). The intent inventory is the standard ATIS set,
+  including its multi-intent combinations (`flight+airfare`, …).
+
+
 ---
 
 ## 3. How to run
