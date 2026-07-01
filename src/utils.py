@@ -1,11 +1,12 @@
-"""Small shared helpers: reproducibility, device selection, plotting, JSON IO."""
-
 from __future__ import annotations
 
 import json
 import os
 import random
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 def set_seed(seed: int = 42):
     import numpy as np
@@ -53,9 +54,7 @@ def load_json(path: str):
 
 def plot_loss_curves(train_losses, val_losses, out_path: str, title: str = ""):
     """Plot train vs. validation loss against epochs (saved separately as asked)."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+
 
     epochs = list(range(1, len(train_losses) + 1))
     plt.figure(figsize=(7, 4.5))
@@ -74,9 +73,6 @@ def plot_loss_curves(train_losses, val_losses, out_path: str, title: str = ""):
 
 def plot_f1_bars(labels, values, out_path: str, title: str = "F1 comparison"):
     """Bar chart comparing F1 across methods (used in Part 2)."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
 
     plt.figure(figsize=(7, 4.5))
     bars = plt.bar(labels, values, color=["#4c72b0", "#dd8452", "#55a868"][: len(labels)])

@@ -1,26 +1,3 @@
-"""
-The sequence-labeling model implementing the architecture of Figure 1:
-
-    Projection (WordPiece + embeddings)  ->  BERT-base (Transformer)
-        ->  Neural Network (MLP or Bi-LSTM)  ->  CRF  ->  BIO tags
-
-Design notes
-------------
-* Projection layer: BERT's own sub-word tokenizer + embedding lookup is the
-  projection from text to vectors.  Tokenization/alignment lives in ``data.py``;
-  here the embedding lookup happens inside ``BertModel``.  We gather the first
-  sub-word of every word so the head and CRF work at the word level, matching
-  the gold BIO labels one-to-one.
-* BERT: ``bert-base-*`` with the embeddings and the first ``num_frozen_layers``
-  (default 10) encoder layers frozen; only the last two encoder layers are
-  fine-tuned.
-* Neural Network: acts as the bridge between the contextual representation and
-  the CRF, producing per-tag emission scores.  Two interchangeable variants are
-  provided (MLP and Bi-LSTM), both configurable in depth/width.
-* CRF: the ``pytorch-crf`` implementation (``from torchcrf import CRF``) models
-  label transitions and returns the globally best tag sequence via Viterbi.
-"""
-
 from __future__ import annotations
 
 import torch
@@ -30,9 +7,7 @@ from transformers import AutoModel
 from torchcrf import CRF
 
 
-# --------------------------------------------------------------------------- #
-# Neural-network heads                                                        #
-# --------------------------------------------------------------------------- #
+# Neural-network heads                                                        
 class MLPHead(nn.Module):
     """A configurable multi-layer perceptron producing emission scores.
 
@@ -86,9 +61,7 @@ class BiLSTMHead(nn.Module):
 HEADS = {"mlp": MLPHead, "bilstm": BiLSTMHead}
 
 
-# --------------------------------------------------------------------------- #
-# Full model                                                                  #
-# --------------------------------------------------------------------------- #
+# Full model                                                                  
 def freeze_bert_layers(bert, num_frozen_layers: int):
     """Freeze the embeddings and the first ``num_frozen_layers`` encoder layers."""
     for p in bert.embeddings.parameters():

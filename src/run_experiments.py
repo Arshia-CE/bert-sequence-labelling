@@ -1,24 +1,9 @@
-"""
-Run a grid of Neural-Network head configurations and collect a comparison
-table, as required ("try to find optimal hyper-parameters ... report the
-comparisons in a table").
-
-For every config it trains a fresh model (via train.py's building blocks),
-records validation and test micro/macro-F1, and writes:
-
-    outputs/experiments/results.csv
-    outputs/experiments/results.md
-    outputs/experiments/<config_name>/...   (per-run curves + metrics)
-
-Edit ``GRID`` to widen/narrow the search.  Keep epochs modest for the grid,
-then re-run train.py with the winning config for more epochs.
-"""
-
 from __future__ import annotations
 
 import argparse
 import os
 import sys
+import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -28,6 +13,8 @@ from model import BertSeqLabeler
 from evaluate import predict, compute_metrics
 from train import run_epoch, build_loaders
 
+import pandas as pd
+from transformers import AutoTokenizer
 
 # (head, hidden_dim, num_head_layers, dropout)
 GRID = [
@@ -41,7 +28,7 @@ GRID = [
 
 def train_one(cfg, base_args, tokenizer, label2id, id2label, labels,
               loaders, device):
-    import torch
+
     head, hidden, nlayers, dropout = cfg
     name = f"{head}_h{hidden}_l{nlayers}_d{dropout}"
     out_dir = os.path.join(base_args.output_dir, name)
@@ -63,9 +50,12 @@ def train_one(cfg, base_args, tokenizer, label2id, id2label, labels,
     history = {"train_loss": [], "val_loss": []}
     best_f1, best_state = -1.0, None
     for epoch in range(1, base_args.epochs + 1):
-        tr = run_epoch(model, train_loader, optimizer, device, train=True)
-        vl = run_epoch(model, dev_loader, optimizer, device, train=False)
-        y_true, y_pred = predict(model, dev_loader, id2label, device)
+        tr = run_epoch(model, train_loader, optimizer, device, train=True,
+                       desc=f"[{name}] epoch {epoch:02d}/{base_args.epochs} [train]")
+        vl = run_epoch(model, dev_loader, optimizer, device, train=False,
+                       desc=f"[{name}] epoch {epoch:02d}/{base_args.epochs} [val]")
+        y_true, y_pred = predict(model, dev_loader, id2label, device,
+                                 desc=f"[{name}] [dev-eval]")
         m = compute_metrics(y_true, y_pred)
         history["train_loss"].append(tr)
         history["val_loss"].append(vl)
@@ -112,8 +102,6 @@ def main():
     ap.add_argument("--output_dir", default="outputs/experiments")
     args = ap.parse_args()
 
-    import pandas as pd
-    from transformers import AutoTokenizer
 
     device = utils.get_device()
     os.makedirs(args.output_dir, exist_ok=True)

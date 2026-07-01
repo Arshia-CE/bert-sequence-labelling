@@ -1,27 +1,3 @@
-"""
-Part 2 -- Can a general-purpose LLM (no task-specific training) compete with the
-BERT+CRF model of Part 1 on slot filling?
-
-Pipeline
---------
-1. Stratified-sample 20 examples from the test split (strata = intent labels).
-2. Build a single-message prompt for each example:
-     * zero-shot: instructions + full class list + the sentence
-     * few-shot : same, plus a handful of labeled examples taken from TRAIN
-                  (never from the test set)
-   Each API call sends exactly ONE user message with no carry-over context.
-3. Parse the model's JSON output back into a per-token BIO sequence.
-4. Score zero-shot and few-shot with seqeval, run the Part-1 model on the SAME
-   20 examples, and draw a bar chart comparing the three micro-F1 scores.
-
-The LLM call uses an OpenAI-compatible endpoint (works with OpenAI, or any
-local server such as vLLM / Ollama / LM Studio that exposes the same API --
-set --base_url accordingly).  Provide the key via the OPENAI_API_KEY env var.
-
-The sampler, prompt builder and parser are pure functions (no torch / no
-network) so they can be unit-tested in isolation.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,16 +7,21 @@ import re
 import sys
 from collections import defaultdict
 from typing import Dict, List, Tuple
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import data as data_mod
 import utils
+import torch
+from transformers import AutoTokenizer
+from model import BertSeqLabeler
+from evaluate import compute_metrics
 
 
-# --------------------------------------------------------------------------- #
-# 1. Stratified sampling                                                      #
-# --------------------------------------------------------------------------- #
+from openai import OpenAI
+
+# 1. Stratified sampling                                                      
 def stratified_sample(examples: List, intents: List[str], n: int, seed: int = 42):
     """Proportional stratified sample of ``n`` items over intent strata.
 
@@ -49,7 +30,7 @@ def stratified_sample(examples: List, intents: List[str], n: int, seed: int = 42
     total is exactly ``n``, then samples without replacement inside each stratum.
     Returns the list of selected indices.
     """
-    import numpy as np
+
     rng = np.random.default_rng(seed)
 
     by_stratum: Dict[str, List[int]] = defaultdict(list)
@@ -93,9 +74,7 @@ def stratified_sample(examples: List, intents: List[str], n: int, seed: int = 42
     return sorted(selected[:n])
 
 
-# --------------------------------------------------------------------------- #
-# 2. Prompt construction                                                      #
-# --------------------------------------------------------------------------- #
+# 2. Prompt construction                                                      
 INSTRUCTION = (
     "You are a sequence-labeling system for the airline-travel (ATIS) domain.\n"
     "Assign one BIO slot tag to EACH input token, in order.\n"
@@ -129,9 +108,8 @@ def build_prompt(tokens: List[str], allowed_tags: List[str],
     return "\n".join(parts)
 
 
-# --------------------------------------------------------------------------- #
-# 3. Output parsing                                                           #
-# --------------------------------------------------------------------------- #
+
+# 3. Output parsing                                                           
 def parse_tags(response: str, n_tokens: int, allowed: set) -> List[str]:
     """Extract a JSON array of tags and align it to ``n_tokens``.
 
@@ -154,12 +132,10 @@ def parse_tags(response: str, n_tokens: int, allowed: set) -> List[str]:
     return tags[:n_tokens]
 
 
-# --------------------------------------------------------------------------- #
-# 4. LLM call                                                                 #
-# --------------------------------------------------------------------------- #
+# 4. LLM call                                                                 
 def call_llm(prompt: str, model: str, base_url: str | None, temperature: float):
     """One request, one user message, no conversation history."""
-    from openai import OpenAI
+
     client = OpenAI(base_url=base_url) if base_url else OpenAI()
     resp = client.chat.completions.create(
         model=model,
@@ -169,16 +145,10 @@ def call_llm(prompt: str, model: str, base_url: str | None, temperature: float):
     return resp.choices[0].message.content
 
 
-# --------------------------------------------------------------------------- #
-# Part-1 model inference on the same 20 samples                               #
-# --------------------------------------------------------------------------- #
+# Part-1 model inference on the same 20 samples                               
 def part1_predict(run_dir: str, samples: List[Tuple[List[str], List[str]]],
                   bert_model: str, max_len: int = 128):
     """Load a trained Part-1 checkpoint and predict on the sampled sentences."""
-    import torch
-    from transformers import AutoTokenizer
-    from model import BertSeqLabeler
-
     args = utils.load_json(os.path.join(run_dir, "args.json"))
     lm = utils.load_json(os.path.join(run_dir, "label_map.json"))
     label2id = lm["label2id"]
@@ -209,9 +179,6 @@ def part1_predict(run_dir: str, samples: List[Tuple[List[str], List[str]]],
     return preds
 
 
-# --------------------------------------------------------------------------- #
-# Driver                                                                      #
-# --------------------------------------------------------------------------- #
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data_dir", default="data/Format2/atis")
@@ -244,8 +211,9 @@ def main():
     y_true = [tags for _, tags in samples]
 
     # --- LLM zero-shot & few-shot ---
+    from tqdm import tqdm
     zero_pred, few_pred, logs = [], [], []
-    for tokens, tags in samples:
+    for tokens, tags in tqdm(samples, desc="LLM zero+few-shot", dynamic_ncols=True):
         z_prompt = build_prompt(tokens, ds["labels"], shots=None)
         f_prompt = build_prompt(tokens, ds["labels"], shots=shots)
         z_resp = call_llm(z_prompt, args.model, args.base_url, args.temperature)
@@ -259,7 +227,6 @@ def main():
                      "zero": z_tags, "few": f_tags})
 
     # --- Part-1 model on the same samples ---
-    from evaluate import compute_metrics
     part1_pred = part1_predict(args.part1_run, samples, args.bert_model)
 
     m_zero = compute_metrics(y_true, zero_pred)

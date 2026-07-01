@@ -1,0 +1,17 @@
+{
+  "data_dir": "data/Format2/atis",
+  "fmt": "format2",
+  "bert_model": "bert-base-uncased",
+  "head": "bilstm",
+  "hidden_dim": 256,
+  "num_head_layers": 1,
+  "dropout": 0.1,
+  "num_frozen_layers": 10,
+  "max_len": 128,
+  "batch_size": 32,
+  "epochs": 15,
+  "lr": 3e-05,
+  "weight_decay": 0.01,
+  "seed": 42,
+  "output_dir": "outputs/bilstm_h256"
+}

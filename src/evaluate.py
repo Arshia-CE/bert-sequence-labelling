@@ -1,25 +1,20 @@
-"""
-Evaluation utilities for the slot-filling task.
-
-Prediction converts CRF-decoded ids back to BIO strings, and metrics are
-computed with ``seqeval`` (entity-level, strict IOB2), which is the standard
-for sequence-labeling evaluation.  Per-class Precision/Recall/F1 plus micro and
-macro averages are reported, and token-level Accuracy is added separately
-because seqeval's report is entity-level only.
-"""
-
 from __future__ import annotations
-
+import torch 
 from typing import List, Tuple, Dict
+from seqeval.metrics import (
+        classification_report, f1_score, precision_score, recall_score, accuracy_score,
+    )
 
+from seqeval.scheme import IOB2
 
-def predict(model, loader, id2label: Dict[int, str], device) -> Tuple[List[List[str]], List[List[str]]]:
+def predict(model, loader, id2label: Dict[int, str], device,
+            desc: str = "eval") -> Tuple[List[List[str]], List[List[str]]]:
     """Run the model over a loader and return (y_true, y_pred) as label strings."""
-    import torch  # noqa: F401
+    from tqdm import tqdm
     model.eval()
     y_true: List[List[str]] = []
     y_pred: List[List[str]] = []
-    for batch in loader:
+    for batch in tqdm(loader, desc=desc, leave=False, dynamic_ncols=True):
         input_ids = batch["input_ids"].to(device)
         attention_mask = batch["attention_mask"].to(device)
         word_first_pos = batch["word_first_pos"].to(device)
@@ -39,10 +34,6 @@ def predict(model, loader, id2label: Dict[int, str], device) -> Tuple[List[List[
 
 def compute_metrics(y_true: List[List[str]], y_pred: List[List[str]]) -> Dict:
     """Return a dict with the seqeval report, plus micro/macro F1 and accuracy."""
-    from seqeval.metrics import (
-        classification_report, f1_score, precision_score, recall_score, accuracy_score,
-    )
-    from seqeval.scheme import IOB2
 
     report = classification_report(
         y_true, y_pred, mode="strict", scheme=IOB2, digits=4, zero_division=0

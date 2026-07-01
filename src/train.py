@@ -1,21 +1,3 @@
-"""
-Train the BERT + (MLP|Bi-LSTM) + CRF sequence labeler on ATIS.
-
-Example
--------
-    python src/train.py --head bilstm --hidden_dim 256 --num_head_layers 1 \
-        --epochs 15 --batch_size 32 --lr 3e-5 \
-        --data_dir data/Format2/atis --output_dir outputs/bilstm_h256_l1
-
-Outputs written to --output_dir:
-    loss_curve.png        train vs. validation loss per epoch
-    history.json          per-epoch losses + val metrics
-    test_metrics.json     final seqeval report on the test split
-    best_model.pt         best checkpoint (by validation micro-F1)
-    label_map.json        id<->label mapping used
-    args.json             the exact run configuration
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -28,6 +10,10 @@ import data as data_mod
 import utils
 from model import BertSeqLabeler, count_trainable
 from evaluate import predict, compute_metrics, print_metrics
+
+
+import torch
+from transformers import AutoTokenizer
 
 
 def build_loaders(args, tokenizer, label2id):
@@ -49,13 +35,15 @@ def build_loaders(args, tokenizer, label2id):
     )
 
 
-def run_epoch(model, loader, optimizer, device, train: bool):
+def run_epoch(model, loader, optimizer, device, train: bool, desc: str = ""):
     model.train() if train else model.eval()
     total, n = 0.0, 0
-    import torch
+    from tqdm import tqdm
     ctx = torch.enable_grad() if train else torch.no_grad()
     with ctx:
-        for batch in loader:
+        pbar = tqdm(loader, desc=desc or ("train" if train else "eval"),
+                    leave=False, dynamic_ncols=True)
+        for batch in pbar:
             input_ids = batch["input_ids"].to(device)
             attention_mask = batch["attention_mask"].to(device)
             word_first_pos = batch["word_first_pos"].to(device)
@@ -71,6 +59,7 @@ def run_epoch(model, loader, optimizer, device, train: bool):
                 optimizer.step()
             total += loss.item() * input_ids.size(0)
             n += input_ids.size(0)
+            pbar.set_postfix(loss=f"{total / max(n, 1):.4f}")
     return total / max(n, 1)
 
 
@@ -93,8 +82,6 @@ def main():
     ap.add_argument("--output_dir", default="outputs/run")
     args = ap.parse_args()
 
-    import torch
-    from transformers import AutoTokenizer
 
     utils.set_seed(args.seed)
     device = utils.get_device()
@@ -126,9 +113,12 @@ def main():
     best_f1, best_state = -1.0, None
 
     for epoch in range(1, args.epochs + 1):
-        tr = run_epoch(model, train_loader, optimizer, device, train=True)
-        vl = run_epoch(model, dev_loader, optimizer, device, train=False)
-        y_true, y_pred = predict(model, dev_loader, id2label, device)
+        tr = run_epoch(model, train_loader, optimizer, device, train=True,
+                       desc=f"epoch {epoch:02d}/{args.epochs} [train]")
+        vl = run_epoch(model, dev_loader, optimizer, device, train=False,
+                       desc=f"epoch {epoch:02d}/{args.epochs} [val]")
+        y_true, y_pred = predict(model, dev_loader, id2label, device,
+                                 desc=f"epoch {epoch:02d}/{args.epochs} [dev-eval]")
         m = compute_metrics(y_true, y_pred)
 
         history["train_loss"].append(tr)
@@ -154,7 +144,7 @@ def main():
     utils.save_json(history, os.path.join(args.output_dir, "history.json"))
 
     # Final test evaluation
-    y_true, y_pred = predict(model, test_loader, id2label, device)
+    y_true, y_pred = predict(model, test_loader, id2label, device, desc="test-eval")
     metrics = compute_metrics(y_true, y_pred)
     print_metrics(metrics, header=f"TEST ({args.head})")
     utils.save_json(

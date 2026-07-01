@@ -1,34 +1,11 @@
-"""
-Data loading, label vocabulary, and the Projection (tokenization + subword
-alignment) layer for the ATIS sequence-labeling task.
-
-The raw readers here are dependency-light (pure Python) so they can be used and
-tested without PyTorch/Transformers installed.  The Dataset / collate helpers
-that build tensors import torch lazily so the readers stay importable on their
-own.
-
-Data formats shipped with the project
---------------------------------------
-Format2 (used by default) is the cleanest:
-    <split>/seq.in   one whitespace-tokenized sentence per line
-    <split>/seq.out  the matching BIO slot labels, one per token, space separated
-    <split>/label    the intent of the sentence (one per line)
-Format1 is the same corpus in the CoNLL "word,label" style with #BOS/#EOS
-markers; a reader is provided for completeness.
-
-Only the English data is used, and no extra normalization (stop-word removal,
-lower-casing beyond what the tokenizer does, etc.) is performed, per the brief.
-"""
-
 from __future__ import annotations
 
 import os
 from typing import List, Tuple, Dict
+import torch
+from torch.utils.data import Dataset  # noqa: F401  (lazy import guard)
 
-
-# --------------------------------------------------------------------------- #
-# Label vocabulary                                                            #
-# --------------------------------------------------------------------------- #
+# Label vocabulary                                                            
 def read_slot_labels(path: str) -> List[str]:
     """Read the fixed slot-label vocabulary (BIO tags), preserving file order.
 
@@ -53,9 +30,7 @@ def build_label_maps(labels: List[str]) -> Tuple[Dict[str, int], Dict[int, str]]
     return label2id, id2label
 
 
-# --------------------------------------------------------------------------- #
-# Raw readers                                                                 #
-# --------------------------------------------------------------------------- #
+# Raw readers                                                                 
 Example = Tuple[List[str], List[str]]  # (tokens, tags)
 
 
@@ -151,9 +126,7 @@ def load_dataset(data_dir: str, fmt: str = "format2"):
     }
 
 
-# --------------------------------------------------------------------------- #
-# Projection layer: WordPiece tokenization + word->subword alignment          #
-# --------------------------------------------------------------------------- #
+# Projection layer: WordPiece tokenization + word->subword alignment          
 def align_example(tokenizer, tokens: List[str], tags: List[str],
                   label2id: Dict[str, int], max_len: int):
     """Tokenize one already-word-split sentence and align labels to words.
@@ -202,7 +175,7 @@ class SlotFillingDataset:
 
     def __init__(self, examples: List[Example], tokenizer,
                  label2id: Dict[str, int], max_len: int = 128):
-        from torch.utils.data import Dataset  # noqa: F401  (lazy import guard)
+
         self.examples = examples
         self.tokenizer = tokenizer
         self.label2id = label2id
@@ -219,7 +192,6 @@ class SlotFillingDataset:
 
 def make_collate_fn(pad_token_id: int):
     """Build a collate_fn that pads a batch of aligned examples into tensors."""
-    import torch
 
     def collate(batch):
         max_sub = max(len(b["input_ids"]) for b in batch)
