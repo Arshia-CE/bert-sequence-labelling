@@ -161,15 +161,23 @@ log-likelihood; inference uses `crf.decode`.
 ### 4.6 Hyper-parameter comparison table
 
 `run_experiments.py` sweeps a grid of head configurations and writes
-`results.csv` / `results.md`. Fill in with your run:
+`results.csv` / `results.md`. The table below is filled automatically by
+`python src/make_report.py` once that grid has run:
 
-| config | head | hidden | layers | dropout | val micro-F1 | test micro-F1 | test macro-F1 | test acc |
-|--------|------|--------|--------|---------|--------------|---------------|---------------|----------|
-| mlp_h256_l1    | mlp    | 256 | 1 | 0.1 | _…_ | _…_ | _…_ | _…_ |
-| mlp_h512_l2    | mlp    | 512 | 2 | 0.2 | _…_ | _…_ | _…_ | _…_ |
-| bilstm_h128_l1 | bilstm | 128 | 1 | 0.1 | _…_ | _…_ | _…_ | _…_ |
-| bilstm_h256_l1 | bilstm | 256 | 1 | 0.1 | _…_ | _…_ | _…_ | _…_ |
-| bilstm_h256_l2 | bilstm | 256 | 2 | 0.2 | _…_ | _…_ | _…_ | _…_ |
+<!-- BEGIN:part1_table -->
+_Not generated yet._ Run the following, then re-run `python src/make_report.py`:
+
+```bash
+python src/run_experiments.py --epochs 8 --output_dir outputs/experiments
+```
+<!-- END:part1_table -->
+
+**Loss curve (train vs. validation).** Filled by
+`python src/make_report.py --part1_run <your train.py output dir>`:
+
+<!-- BEGIN:part1_losscurve -->
+_Provide `--part1_run <dir>` (a `train.py` output dir) to embed its `loss_curve.png` here._
+<!-- END:part1_losscurve -->
 
 **What to expect / discuss.** A properly fine-tuned BERT+CRF reaches roughly
 **0.95–0.96 slot F1** on ATIS. The BiLSTM head usually edges out the MLP by a
@@ -250,13 +258,16 @@ saved to `outputs/part2/summary.json`.
 ### 5.3 Results (bar chart) — fill in after running
 
 `part2_llm.py` runs the Part-1 model, the LLM zero-shot, and the LLM few-shot on
-the same 20 sentences and saves `f1_comparison.png`.
+the same 20 sentences and saves `f1_comparison.png`. The table and bar chart
+below are filled automatically by `python src/make_report.py`:
 
-| method              | micro-F1 |
-|---------------------|----------|
-| BERT + CRF (Part 1) | _…_      |
-| LLM zero-shot       | _…_      |
-| LLM few-shot        | _…_      |
+<!-- BEGIN:part2_table -->
+_Not generated yet._ Run the following, then re-run `python src/make_report.py`:
+
+```bash
+python src/part2_llm.py --model gpt-4o-mini --part1_run outputs/bilstm_h256 --output_dir outputs/part2
+```
+<!-- END:part2_table -->
 
 ### 5.4 Analysis — answering the question
 
@@ -318,6 +329,7 @@ nlp_project/
     ├── run_experiments.py   hyper-parameter grid + comparison table
     ├── evaluate.py          seqeval metrics (per-class, micro/macro, accuracy)
     ├── part2_llm.py         stratified sampling, zero/few-shot, F1 bar chart
+    ├── make_report.py       auto-fill README tables/charts from outputs/
     ├── utils.py             seeding, device, plotting, JSON IO
     └── sanity_check.py      torch-free data-pipeline check
 ```
