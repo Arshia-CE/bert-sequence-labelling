@@ -180,6 +180,12 @@ log-likelihood; inference uses `crf.decode`.
   per-class Precision / Recall / F1 plus **micro-avg** and **macro-avg**, written
   to `test_metrics.json`. Token-level **Accuracy** is reported separately
   (`seqeval.accuracy_score`), since seqeval's report is entity-level.
+  To cover the brief's "**Accuracy … for each class**" literally, a **per-class
+  token-level accuracy** is also computed (`per_class_token_accuracy`): for each
+  tag, the fraction of its gold tokens predicted correctly — the diagonal of the
+  row-normalized confusion matrix. It is saved (with per-tag support) under
+  `per_class_accuracy` in `test_metrics.json`; the console prints the mean and
+  the five lowest-accuracy tags for quick error analysis.
 
 ### 4.6 Hyper-parameter comparison table
 
