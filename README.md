@@ -37,7 +37,7 @@ stop-word removal — so none is applied). It ships in two equivalent layouts:
 - **`Format1/atis`** — the same corpus in CoNLL `word,label` style with
   `#BOS,<intent>` / `#EOS` markers. A reader is included for completeness.
 
-Statistics (from `src/sanity_check.py`):
+Statistics (computed from the raw files):
 
 | split | sentences | max len | avg len |
 |-------|-----------|---------|---------|
@@ -95,10 +95,12 @@ python src/train.py --head bilstm --hidden_dim 256 --num_head_layers 1 \
 python src/run_experiments.py --epochs 8 --output_dir outputs/experiments
 
 # Part 2 — LLM zero-shot / few-shot vs. the Part-1 model on 20 samples
+# (any OpenAI-compatible endpoint works; shown here: Gemini free tier.
+#  --sleep 4 keeps the run's 2 calls/sample under a 15-requests/minute cap.)
 $env:OPENAI_API_KEY = "PASTE_YOUR_GEMINI_KEY_HERE"
-python src/part2_llm.py --model gemini-2.0-flash `
+python src/part2_llm.py --model gemini-3.1-flash-lite `
     --base_url https://generativelanguage.googleapis.com/v1beta/openai/ `
-    --stratify_by slot `
+    --sleep 4 --stratify_by slot `
     --part1_run outputs/mlp_h256 --output_dir outputs/part2
 ```
 
@@ -188,32 +190,40 @@ log-likelihood; inference uses `crf.decode`.
 
 ### 4.6 Hyper-parameter comparison table
 
-`run_experiments.py` sweeps a grid of head configurations and writes
-`results.csv` / `results.md`. The table below is filled automatically by
-`python src/make_report.py` once that grid has run:
+`run_experiments.py` swept the head grid (8 epochs per config, seed 42;
+per-config curves and metrics in `outputs/experiments/`):
 
-<!-- BEGIN:part1_table -->
-_Not generated yet._ Run the following, then re-run `python src/make_report.py`:
+| config | head | hidden | layers | dropout | val micro-F1 | val macro-F1 | test micro-F1 | test macro-F1 | test acc |
+|---|---|---|---|---|---|---|---|---|---|
+| **bilstm_h256_l1** | bilstm | 256 | 1 | 0.1 | **0.9797** | **0.8240** | **0.9499** | **0.7521** | **0.9793** |
+| mlp_h512_l2 | mlp | 512 | 2 | 0.2 | 0.9782 | 0.8185 | 0.9449 | 0.7392 | 0.9773 |
+| mlp_h256_l1 | mlp | 256 | 1 | 0.1 | 0.9767 | 0.8035 | 0.9418 | 0.7253 | 0.9764 |
+| bilstm_h128_l1 | bilstm | 128 | 1 | 0.1 | 0.9742 | 0.7650 | 0.9434 | 0.7041 | 0.9773 |
+| bilstm_h256_l2 | bilstm | 256 | 2 | 0.2 | 0.9720 | 0.7615 | 0.9449 | 0.6978 | 0.9774 |
 
-```bash
-python src/run_experiments.py --epochs 8 --output_dir outputs/experiments
-```
-<!-- END:part1_table -->
+**Observations.** The single-layer Bi-LSTM (256) wins on every metric: explicit
+sequential modeling on top of BERT helps, exactly as §4.3 argued. Doubling the
+MLP's size (512×2) closes most — but not all — of the gap to the BiLSTM. Depth
+hurts more than width: the 2-layer BiLSTM has the *worst* validation micro-F1 of
+the grid, a clean over-fitting signal on a ~4k-sentence corpus.
 
-**Loss curve (train vs. validation).** Filled by
-`python src/make_report.py --part1_run <your train.py output dir>`:
+**Final models** — both heads retrained for 40 epochs with `train.py` at the
+winning width (256×1):
 
-<!-- BEGIN:part1_losscurve -->
-_Provide `--part1_run <dir>` (a `train.py` output dir) to embed its `loss_curve.png` here._
-<!-- END:part1_losscurve -->
+| model | test micro-F1 | test macro-F1 | token accuracy |
+|---|---|---|---|
+| BERT + **Bi-LSTM** + CRF (`outputs/bilstm_h256`) | **0.9525** | **0.7692** | **0.9798** |
+| BERT + **MLP** + CRF (`outputs/mlp_h256`) | 0.9480 | 0.7494 | 0.9786 |
 
-**What to expect / discuss.** A properly fine-tuned BERT+CRF reaches roughly
-**0.95–0.96 slot F1** on ATIS. The BiLSTM head usually edges out the MLP by a
-small margin because it adds explicit sequential modeling; going too deep/wide
-tends to over-fit this small dataset (watch the val curve). Macro-F1 sits well
-below micro-F1 because many rare slot types have only a handful of test
-instances, so a single mistake swings their per-class F1. Pick the config with
-the best validation micro-F1, then retrain it for more epochs with `train.py`.
+The BiLSTM's best validation micro-F1 was **0.9817** (epoch 37). 0.9525 test
+micro-F1 is squarely in the expected 0.95–0.96 band for a fine-tuned BERT+CRF on
+ATIS. Macro-F1 sits well below micro because many rare slot types have only
+1–10 test instances — and the 7 tags that never occur in train (§2) are
+structurally impossible to predict, pinning their per-class F1 at 0.
+
+**Loss curves (train vs. validation, final Bi-LSTM run):**
+
+![Training / validation loss](outputs/bilstm_h256/loss_curve.png)
 
 ---
 
@@ -297,63 +307,101 @@ pads/truncates to the token count so scoring never crashes on a malformed reply.
 Temperature defaults to 0 for determinism. The full prompts actually used are
 saved to `outputs/part2/summary.json`.
 
-### 5.3 Results (bar chart) — fill in after running
+**Rate limits and reliability.** The run makes 40 API calls (20 samples ×
+zero-shot + few-shot), which can exceed free-tier per-minute caps (e.g. Gemini's
+15 requests/minute). Three safeguards are built in:
 
-`part2_llm.py` runs the Part-1 model, the LLM zero-shot, and the LLM few-shot on
-the same 20 sentences and saves `f1_comparison.png`. The table and bar chart
-below are filled automatically by `python src/make_report.py`:
+- **Automatic retry** — `call_llm` retries transient failures (429 rate limits,
+  connection errors, 5xx) with exponential backoff, and when the provider
+  suggests a wait ("Please retry in 11.9s", as Gemini does) it sleeps exactly
+  that long. Hitting a per-minute cap pauses the run instead of crashing it.
+- **`--sleep N`** — optional pause after every LLM call to stay *under* the cap
+  proactively (`--sleep 4` ≈ 7.5 requests/minute, safely below a 15-RPM tier).
+- **Partial-result saving** — after each sample, completed predictions are
+  written to `predictions.partial.json`, so an unrecoverable failure (or Ctrl-C)
+  never loses the calls already made; the file is removed on success.
 
-<!-- BEGIN:part2_table -->
-_Not generated yet._ Run the following, then re-run `python src/make_report.py`:
+### 5.3 Results (bar chart)
 
-```bash
-python src/part2_llm.py --model gpt-4o-mini --part1_run outputs/bilstm_h256 --output_dir outputs/part2
-```
-<!-- END:part2_table -->
+Setup actually used: **Gemini 3.1 Flash Lite** (`gemini-3.1-flash-lite`, via the
+OpenAI-compatible endpoint), temperature 0, **4 few-shot examples**,
+`--stratify_by slot`, `--sleep 4`. The 20 slot-stratified sentences contain
+**57 distinct gold slot tags**, including **6 of the 7 train-unseen tags** — a
+deliberately hard, rare-slot-heavy subset (see §5.1).
+
+| method | micro-F1 (same 20 samples) |
+|---|---|
+| BERT + CRF (Part 1) | **0.7794** |
+| LLM few-shot | 0.7556 |
+| LLM zero-shot | 0.7424 |
+
+![F1 comparison](outputs/part2/f1_comparison.png)
+
+For calibration: the Part-1 model scores **≈0.95** micro-F1 on the *full*
+893-sentence test set (§4.6). Its drop to 0.78 here is the subset's difficulty
+— rare slots were over-sampled on purpose — not a regression.
 
 ### 5.4 Analysis — answering the question
 
-**Expected finding and reasoning.** On fine-grained BIO tagging with ~130
-domain-specific tags, a **fine-tuned BERT+CRF almost always wins clearly**. It
-was trained on ATIS, so it knows the tag inventory and the corpus's conventions
-(e.g. `dc` → `B-toloc.state_code`, `round trip` spanning two tokens). A
-general LLM has strong language priors but has never been calibrated to *this*
-label set or ATIS's annotation quirks, and must emit a rigid per-token schema in
-one shot.
+**Measured ranking: BERT+CRF (0.7794) > LLM few-shot (0.7556) > LLM zero-shot
+(0.7424).** The fine-tuned model wins, but by only **2.4 points** over few-shot
+on this subset — so the honest answer to the brief's question is nuanced:
 
-- **Zero-shot** typically lags well behind BERT. Common failure modes to look
-  for in `predictions.json`: inventing plausible-but-wrong tag names,
-  boundary/BIO errors (`B-` vs `I-`), off-by-one misalignment when the model
-  re-tokenizes internally, mixing up sibling slots (`fromloc` vs `toloc`,
-  `depart_time` vs `arrive_time`), and occasional refusals/extra prose that the
-  parser has to salvage.
-- **Few-shot** usually **narrows the gap**: examples pin down the output format,
-  the exact tag spellings, and the dataset's conventions, cutting schema and
-  boundary errors. Whether it *closes* the gap depends on the LLM's strength and
-  how representative the shots are — but it rarely beats a fine-tuned BERT on
-  this task.
+- **On the head of the distribution — no contest.** On the full test set the
+  fine-tuned BERT+CRF reaches ≈0.95 micro-F1; nothing in the LLM's behaviour
+  here suggests it would approach that on common slots, where BERT has thousands
+  of training examples and has memorized the corpus conventions.
+- **On the rare tail — surprisingly competitive.** This 20-sample subset
+  deliberately over-samples rare slots (57 tag types, incl. 6 of the 7
+  train-unseen tags). Exactly there, BERT's supervised advantage evaporates —
+  it cannot predict tags it never saw in training — and its score falls to
+  0.78, within a few points of an untrained LLM. **A general LLM cannot replace
+  a fine-tuned tagger, but it degrades more gracefully where the training data
+  runs out.**
 
-So the grounded answer is: **no — an untrained general LLM does not reliably
-match a fine-tuned BERT+CRF on fine-grained slot filling; few-shot prompting
-helps but typically still trails.** State your measured numbers and whether they
-confirm this.
+**Effect of few-shot (measured).** Token-level errors dropped from **29 to 25**
+(of 232 tokens), micro-F1 +1.3 points. The 4 examples mainly taught *corpus
+conventions*: `sb` → `B-meal_code` (zero-shot had smeared `B-meal/I-meal_code`
+across three tokens), `north carolina` → `toloc.state_name` (zero-shot folded it
+into the city name), `snack` → `B-meal_description` (vs `B-meal`), `daily` →
+`B-flight_days`, and it stopped the over-tagging of function words
+(`stopping`, `rent`). Few-shot also *introduced* a couple of errors
+(`coach`: `B-compartment` → `B-class_type`; `pm`: `I-arrive_time.end_time` →
+`I-arrive_time.period_of_day`) — with only 4 shots, conventions not illustrated
+by an example can drift.
 
-**Effect of prompt structure.** The prompt is doing a lot of the work:
-(1) enumerating the allowed tags stops the model from inventing labels;
-(2) forcing a JSON array, one tag per token, is what makes the output
-alignable and scorable — free-form answers would score near zero purely from
-misalignment; (3) few-shot examples teach format + conventions and are the main
-lever moving F1 up between the two stages. Expect the biggest single jump to come
-from adding examples, and a secondary effect from how explicitly the tag
-semantics are described.
+**Error taxonomy (from `outputs/part2/predictions.json`).**
 
-**Why each model is strong/weak (do this on your outputs).** Inspect
-`outputs/part2/predictions.json` and, for the failures, categorize them: is the
-gold tag rare (BERT may miss it too, and it may be one of the 7 train-unseen
-tags)? Is the LLM error a boundary slip, a wrong-sibling slot, a format issue the
-parser had to fix, or a genuine semantic mistake? A short table of "error type ×
-model" makes the comparison concrete and directly answers the "examine the
-outputs and explain the causes" requirement.
+| error type | examples | share of LLM errors |
+|---|---|---|
+| **Sibling-slot confusion** | `day_name` → `depart_date.day_name`, `period_of_day` → `depart_time.period_of_day`, `airport_name` → `fromloc.airport_name`, `booking_class` → `fare_basis_code` | ≈ half — the dominant mode |
+| **Annotation-convention mismatch** | tagging `ground transportation` as `transport_type` (gold: `O`); treating `monday` in a ground-service query as a flight departure date | frequent; semantically defensible, wrong by ATIS convention |
+| **Rare/cryptic codes missed** | `not sa` (`B-mod`/`B-days_code`), `q` (`B-booking_class`), bare `flight` (`B-flight`) | the hard tail; near-zero surface cues, also train-unseen for BERT |
+| **BIO boundary slips** | `arizona nevada` as `B-`,`B-state_name` where gold uses `B-`,`I-` | rare; some are arguably gold quirks |
+
+Notably, the classic LLM failure modes — refusals, prose around the answer,
+misaligned outputs — **did not occur**: all 40 replies parsed, all had exactly
+one tag per token, and only **one** out-of-vocabulary tag (`I-meal`) was
+produced across 40 calls. The LLM's errors are almost entirely *label-choice*
+errors between related tags, not format errors.
+
+**Effect of prompt structure (measured).** The two structural choices did
+exactly what they were designed to do: (1) **enumerating all 129 tags**
+held tag hallucination to 1 invented tag in 40 replies; (2) **forcing a JSON
+array with one tag per token** produced 40/40 parseable, correctly-length
+replies — alignment, historically the biggest failure source for LLM sequence
+labeling, contributed zero errors. With format errors engineered away, the
+remaining gap to BERT is purely about *knowledge of the annotation scheme* —
+which is also why adding examples (few-shot) helped: the shots carry convention
+information the tag list alone cannot.
+
+**Strengths/weaknesses summary.** BERT+CRF is strong exactly where it was
+trained (common slots, corpus quirks like `dc` → `B-toloc.state_code`) and
+structurally blind where it was not (train-unseen tags: per-class F1 pinned at
+0). The LLM has broad priors that transfer to rare slots it has never seen
+labeled, but it keeps choosing the *plausible sibling* rather than the
+*conventional* tag — a calibration problem that more/better-chosen shots reduce
+but, at this scale, do not eliminate.
 
 ---
 
@@ -371,9 +419,7 @@ nlp_project/
     ├── run_experiments.py   hyper-parameter grid + comparison table
     ├── evaluate.py          seqeval metrics (per-class, micro/macro, accuracy)
     ├── part2_llm.py         stratified sampling, zero/few-shot, F1 bar chart
-    ├── make_report.py       auto-fill README tables/charts from outputs/
-    ├── utils.py             seeding, device, plotting, JSON IO
-    └── sanity_check.py      torch-free data-pipeline check
+    └── utils.py             seeding, device, plotting, JSON IO
 ```
 
 ## 7. Checklist against the brief

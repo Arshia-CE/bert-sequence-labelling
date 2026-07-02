@@ -351,10 +351,10 @@ def main():
         ["BERT+CRF (Part 1)", "LLM zero-shot", "LLM few-shot"],
         [m_bert["micro_f1"], m_zero["micro_f1"], m_few["micro_f1"]],
         os.path.join(args.output_dir, "f1_comparison.png"),
-        title="Slot-filling micro-F1 on 20 stratified test samples",
+        title=f"Slot-filling micro-F1 on {len(samples)} stratified test samples",
     )
 
-    print("\n===== PART 2 SUMMARY (micro-F1 on the same 20 samples) =====")
+    print(f"\n===== PART 2 SUMMARY (micro-F1 on the same {len(samples)} samples) =====")
     print(f"BERT+CRF (Part 1) : {m_bert['micro_f1']:.4f}")
     print(f"LLM zero-shot     : {m_zero['micro_f1']:.4f}")
     print(f"LLM few-shot      : {m_few['micro_f1']:.4f}")
