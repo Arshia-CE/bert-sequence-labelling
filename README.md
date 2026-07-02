@@ -420,22 +420,4 @@ nlp_project/
     ├── evaluate.py          seqeval metrics (per-class, micro/macro, accuracy)
     ├── part2_llm.py         stratified sampling, zero/few-shot, F1 bar chart
     └── utils.py             seeding, device, plotting, JSON IO
-```
 
-## 7. Checklist against the brief
-
-- [x] Projection layer + explicit answer on input format (§4.1)
-- [x] BERT-base, first 10 layers frozen, last 2 trained (§4.2)
-- [x] Neural Network layer, both **MLP** and **Bi-LSTM**, library-based (§4.3)
-- [x] Hyper-parameter experiments reported in a **table** (§4.6)
-- [x] CRF via a ready library (`pytorch-crf`) (§4.4)
-- [x] Train / validation **loss curves** per epoch (§4.5)
-- [x] Accuracy, Precision, Recall, F1 per class + **micro/macro avg** via
-      **seqeval** (§4.5)
-- [x] Part 2: an LLM via API (or local, OpenAI-compatible endpoint)
-- [x] 20 **stratified** test samples, single-message prompts, no carried context
-- [x] **Zero-shot** and **few-shot** (examples not from the test set)
-- [x] **F1 for both**, **bar-chart** comparison with Part 1, analysis, prompt
-      effect, and error inspection (§5)
-- [x] All code as `.py` (no notebooks)
-```
