@@ -1,0 +1,849 @@
+{
+  "report_dict": {
+    "aircraft_code": {
+      "precision": 1.0,
+      "recall": 0.9090909090909091,
+      "f1-score": 0.9523809523809523,
+      "support": 33
+    },
+    "airline_code": {
+      "precision": 0.7045454545454546,
+      "recall": 0.9117647058823529,
+      "f1-score": 0.794871794871795,
+      "support": 34
+    },
+    "airline_name": {
+      "precision": 1.0,
+      "recall": 0.9900990099009901,
+      "f1-score": 0.9950248756218906,
+      "support": 101
+    },
+    "airport_code": {
+      "precision": 1.0,
+      "recall": 0.1111111111111111,
+      "f1-score": 0.19999999999999998,
+      "support": 9
+    },
+    "airport_name": {
+      "precision": 0.7,
+      "recall": 0.3333333333333333,
+      "f1-score": 0.45161290322580644,
+      "support": 21
+    },
+    "arrive_date.date_relative": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 2
+    },
+    "arrive_date.day_name": {
+      "precision": 0.6428571428571429,
+      "recall": 0.8181818181818182,
+      "f1-score": 0.7200000000000001,
+      "support": 11
+    },
+    "arrive_date.day_number": {
+      "precision": 0.625,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.7142857142857143,
+      "support": 6
+    },
+    "arrive_date.month_name": {
+      "precision": 0.5,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.625,
+      "support": 6
+    },
+    "arrive_time.end_time": {
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1-score": 0.9333333333333333,
+      "support": 8
+    },
+    "arrive_time.period_of_day": {
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1-score": 0.8571428571428571,
+      "support": 6
+    },
+    "arrive_time.start_time": {
+      "precision": 0.875,
+      "recall": 0.875,
+      "f1-score": 0.875,
+      "support": 8
+    },
+    "arrive_time.time": {
+      "precision": 0.8918918918918919,
+      "recall": 0.9705882352941176,
+      "f1-score": 0.9295774647887325,
+      "support": 34
+    },
+    "arrive_time.time_relative": {
+      "precision": 0.8,
+      "recall": 0.9032258064516129,
+      "f1-score": 0.8484848484848486,
+      "support": 31
+    },
+    "booking_class": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1
+    },
+    "city_name": {
+      "precision": 0.8333333333333334,
+      "recall": 0.5263157894736842,
+      "f1-score": 0.6451612903225806,
+      "support": 57
+    },
+    "class_type": {
+      "precision": 0.96,
+      "recall": 1.0,
+      "f1-score": 0.9795918367346939,
+      "support": 24
+    },
+    "compartment": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1
+    },
+    "connect": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6
+    },
+    "cost_relative": {
+      "precision": 0.9473684210526315,
+      "recall": 0.972972972972973,
+      "f1-score": 0.9599999999999999,
+      "support": 37
+    },
+    "day_name": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 2
+    },
+    "days_code": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1
+    },
+    "depart_date.date_relative": {
+      "precision": 0.9444444444444444,
+      "recall": 1.0,
+      "f1-score": 0.9714285714285714,
+      "support": 17
+    },
+    "depart_date.day_name": {
+      "precision": 0.9765258215962441,
+      "recall": 0.9811320754716981,
+      "f1-score": 0.9788235294117646,
+      "support": 212
+    },
+    "depart_date.day_number": {
+      "precision": 0.9811320754716981,
+      "recall": 0.9454545454545454,
+      "f1-score": 0.9629629629629629,
+      "support": 55
+    },
+    "depart_date.month_name": {
+      "precision": 0.9807692307692307,
+      "recall": 0.9107142857142857,
+      "f1-score": 0.9444444444444444,
+      "support": 56
+    },
+    "depart_date.today_relative": {
+      "precision": 1.0,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.9411764705882353,
+      "support": 9
+    },
+    "depart_date.year": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 3
+    },
+    "depart_time.end_time": {
+      "precision": 0.6666666666666666,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.6666666666666666,
+      "support": 3
+    },
+    "depart_time.period_mod": {
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "f1-score": 0.9090909090909091,
+      "support": 5
+    },
+    "depart_time.period_of_day": {
+      "precision": 0.975,
+      "recall": 0.9,
+      "f1-score": 0.9359999999999999,
+      "support": 130
+    },
+    "depart_time.start_time": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 3
+    },
+    "depart_time.time": {
+      "precision": 0.875,
+      "recall": 0.9824561403508771,
+      "f1-score": 0.9256198347107438,
+      "support": 57
+    },
+    "depart_time.time_relative": {
+      "precision": 0.967741935483871,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.9448818897637796,
+      "support": 65
+    },
+    "economy": {
+      "precision": 1.0,
+      "recall": 0.16666666666666666,
+      "f1-score": 0.2857142857142857,
+      "support": 6
+    },
+    "fare_amount": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 2
+    },
+    "fare_basis_code": {
+      "precision": 0.85,
+      "recall": 1.0,
+      "f1-score": 0.9189189189189189,
+      "support": 17
+    },
+    "flight": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1
+    },
+    "flight_days": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 10
+    },
+    "flight_mod": {
+      "precision": 0.6551724137931034,
+      "recall": 0.7916666666666666,
+      "f1-score": 0.7169811320754716,
+      "support": 24
+    },
+    "flight_number": {
+      "precision": 0.7692307692307693,
+      "recall": 0.9090909090909091,
+      "f1-score": 0.8333333333333333,
+      "support": 11
+    },
+    "flight_stop": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 21
+    },
+    "flight_time": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 1
+    },
+    "fromloc.airport_code": {
+      "precision": 0.5555555555555556,
+      "recall": 1.0,
+      "f1-score": 0.7142857142857143,
+      "support": 5
+    },
+    "fromloc.airport_name": {
+      "precision": 0.5263157894736842,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.6451612903225806,
+      "support": 12
+    },
+    "fromloc.city_name": {
+      "precision": 0.9790794979079498,
+      "recall": 0.9971590909090909,
+      "f1-score": 0.988036593947924,
+      "support": 704
+    },
+    "fromloc.state_code": {
+      "precision": 0.9565217391304348,
+      "recall": 0.9565217391304348,
+      "f1-score": 0.9565217391304348,
+      "support": 23
+    },
+    "fromloc.state_name": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 17
+    },
+    "meal": {
+      "precision": 1.0,
+      "recall": 0.9375,
+      "f1-score": 0.967741935483871,
+      "support": 16
+    },
+    "meal_code": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1
+    },
+    "meal_description": {
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1-score": 0.9473684210526316,
+      "support": 10
+    },
+    "mod": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1-score": 0.6666666666666666,
+      "support": 2
+    },
+    "or": {
+      "precision": 0.42857142857142855,
+      "recall": 1.0,
+      "f1-score": 0.6,
+      "support": 3
+    },
+    "period_of_day": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1-score": 0.6666666666666666,
+      "support": 4
+    },
+    "restriction_code": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 4
+    },
+    "return_date.date_relative": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 3
+    },
+    "return_date.day_name": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 2
+    },
+    "round_trip": {
+      "precision": 0.9863013698630136,
+      "recall": 0.9863013698630136,
+      "f1-score": 0.9863013698630136,
+      "support": 73
+    },
+    "state_code": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 1
+    },
+    "state_name": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 9
+    },
+    "stoploc.airport_code": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1-score": 0.0,
+      "support": 1
+    },
+    "stoploc.city_name": {
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1-score": 0.888888888888889,
+      "support": 20
+    },
+    "toloc.airport_code": {
+      "precision": 1.0,
+      "recall": 0.25,
+      "f1-score": 0.4,
+      "support": 4
+    },
+    "toloc.airport_name": {
+      "precision": 1.0,
+      "recall": 0.3333333333333333,
+      "f1-score": 0.5,
+      "support": 3
+    },
+    "toloc.city_name": {
+      "precision": 0.9595687331536388,
+      "recall": 0.994413407821229,
+      "f1-score": 0.9766803840877915,
+      "support": 716
+    },
+    "toloc.country_name": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 1
+    },
+    "toloc.state_code": {
+      "precision": 0.9473684210526315,
+      "recall": 1.0,
+      "f1-score": 0.972972972972973,
+      "support": 18
+    },
+    "toloc.state_name": {
+      "precision": 0.7878787878787878,
+      "recall": 0.9285714285714286,
+      "f1-score": 0.8524590163934426,
+      "support": 28
+    },
+    "transport_type": {
+      "precision": 0.9,
+      "recall": 0.9,
+      "f1-score": 0.9,
+      "support": 10
+    },
+    "micro avg": {
+      "precision": 0.9399578651685393,
+      "recall": 0.9436023968981319,
+      "f1-score": 0.9417766051011434,
+      "support": 2837
+    },
+    "macro avg": {
+      "precision": 0.7642344095225644,
+      "recall": 0.7354535917299936,
+      "f1-score": 0.725322644638636,
+      "support": 2837
+    },
+    "weighted avg": {
+      "precision": 0.9396558224338557,
+      "recall": 0.9436023968981319,
+      "f1-score": 0.9366184064112324,
+      "support": 2837
+    }
+  },
+  "accuracy": 0.9764079147640792,
+  "per_class_accuracy": {
+    "B-aircraft_code": {
+      "accuracy": 0.9090909090909091,
+      "support": 33
+    },
+    "B-airline_code": {
+      "accuracy": 0.9117647058823529,
+      "support": 34
+    },
+    "B-airline_name": {
+      "accuracy": 0.9900990099009901,
+      "support": 101
+    },
+    "B-airport_code": {
+      "accuracy": 0.1111111111111111,
+      "support": 9
+    },
+    "B-airport_name": {
+      "accuracy": 0.38095238095238093,
+      "support": 21
+    },
+    "B-arrive_date.date_relative": {
+      "accuracy": 1.0,
+      "support": 2
+    },
+    "B-arrive_date.day_name": {
+      "accuracy": 0.8181818181818182,
+      "support": 11
+    },
+    "B-arrive_date.day_number": {
+      "accuracy": 0.8333333333333334,
+      "support": 6
+    },
+    "B-arrive_date.month_name": {
+      "accuracy": 0.8333333333333334,
+      "support": 6
+    },
+    "B-arrive_time.end_time": {
+      "accuracy": 0.875,
+      "support": 8
+    },
+    "B-arrive_time.period_of_day": {
+      "accuracy": 1.0,
+      "support": 6
+    },
+    "B-arrive_time.start_time": {
+      "accuracy": 1.0,
+      "support": 8
+    },
+    "B-arrive_time.time": {
+      "accuracy": 0.9705882352941176,
+      "support": 34
+    },
+    "B-arrive_time.time_relative": {
+      "accuracy": 0.967741935483871,
+      "support": 31
+    },
+    "B-booking_class": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "B-city_name": {
+      "accuracy": 0.543859649122807,
+      "support": 57
+    },
+    "B-class_type": {
+      "accuracy": 1.0,
+      "support": 24
+    },
+    "B-compartment": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "B-connect": {
+      "accuracy": 1.0,
+      "support": 6
+    },
+    "B-cost_relative": {
+      "accuracy": 1.0,
+      "support": 37
+    },
+    "B-day_name": {
+      "accuracy": 0.0,
+      "support": 2
+    },
+    "B-days_code": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "B-depart_date.date_relative": {
+      "accuracy": 1.0,
+      "support": 17
+    },
+    "B-depart_date.day_name": {
+      "accuracy": 0.9811320754716981,
+      "support": 212
+    },
+    "B-depart_date.day_number": {
+      "accuracy": 0.9454545454545454,
+      "support": 55
+    },
+    "B-depart_date.month_name": {
+      "accuracy": 0.9107142857142857,
+      "support": 56
+    },
+    "B-depart_date.today_relative": {
+      "accuracy": 0.8888888888888888,
+      "support": 9
+    },
+    "B-depart_date.year": {
+      "accuracy": 1.0,
+      "support": 3
+    },
+    "B-depart_time.end_time": {
+      "accuracy": 1.0,
+      "support": 3
+    },
+    "B-depart_time.period_mod": {
+      "accuracy": 1.0,
+      "support": 5
+    },
+    "B-depart_time.period_of_day": {
+      "accuracy": 0.9076923076923077,
+      "support": 130
+    },
+    "B-depart_time.start_time": {
+      "accuracy": 1.0,
+      "support": 3
+    },
+    "B-depart_time.time": {
+      "accuracy": 0.9824561403508771,
+      "support": 57
+    },
+    "B-depart_time.time_relative": {
+      "accuracy": 0.9384615384615385,
+      "support": 65
+    },
+    "B-economy": {
+      "accuracy": 0.16666666666666666,
+      "support": 6
+    },
+    "B-fare_amount": {
+      "accuracy": 1.0,
+      "support": 2
+    },
+    "B-fare_basis_code": {
+      "accuracy": 1.0,
+      "support": 17
+    },
+    "B-flight": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "B-flight_days": {
+      "accuracy": 1.0,
+      "support": 10
+    },
+    "B-flight_mod": {
+      "accuracy": 1.0,
+      "support": 24
+    },
+    "B-flight_number": {
+      "accuracy": 1.0,
+      "support": 11
+    },
+    "B-flight_stop": {
+      "accuracy": 1.0,
+      "support": 21
+    },
+    "B-flight_time": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "B-fromloc.airport_code": {
+      "accuracy": 1.0,
+      "support": 5
+    },
+    "B-fromloc.airport_name": {
+      "accuracy": 0.8333333333333334,
+      "support": 12
+    },
+    "B-fromloc.city_name": {
+      "accuracy": 0.9985795454545454,
+      "support": 704
+    },
+    "B-fromloc.state_code": {
+      "accuracy": 0.9565217391304348,
+      "support": 23
+    },
+    "B-fromloc.state_name": {
+      "accuracy": 1.0,
+      "support": 17
+    },
+    "B-meal": {
+      "accuracy": 0.9375,
+      "support": 16
+    },
+    "B-meal_code": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "B-meal_description": {
+      "accuracy": 0.9,
+      "support": 10
+    },
+    "B-mod": {
+      "accuracy": 0.5,
+      "support": 2
+    },
+    "B-or": {
+      "accuracy": 1.0,
+      "support": 3
+    },
+    "B-period_of_day": {
+      "accuracy": 0.5,
+      "support": 4
+    },
+    "B-restriction_code": {
+      "accuracy": 1.0,
+      "support": 4
+    },
+    "B-return_date.date_relative": {
+      "accuracy": 0.3333333333333333,
+      "support": 3
+    },
+    "B-return_date.day_name": {
+      "accuracy": 0.0,
+      "support": 2
+    },
+    "B-round_trip": {
+      "accuracy": 0.9863013698630136,
+      "support": 73
+    },
+    "B-state_code": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "B-state_name": {
+      "accuracy": 0.0,
+      "support": 9
+    },
+    "B-stoploc.airport_code": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "B-stoploc.city_name": {
+      "accuracy": 0.8,
+      "support": 20
+    },
+    "B-toloc.airport_code": {
+      "accuracy": 0.25,
+      "support": 4
+    },
+    "B-toloc.airport_name": {
+      "accuracy": 0.3333333333333333,
+      "support": 3
+    },
+    "B-toloc.city_name": {
+      "accuracy": 0.9958100558659218,
+      "support": 716
+    },
+    "B-toloc.country_name": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "B-toloc.state_code": {
+      "accuracy": 1.0,
+      "support": 18
+    },
+    "B-toloc.state_name": {
+      "accuracy": 0.9285714285714286,
+      "support": 28
+    },
+    "B-transport_type": {
+      "accuracy": 1.0,
+      "support": 10
+    },
+    "I-airline_name": {
+      "accuracy": 1.0,
+      "support": 65
+    },
+    "I-airport_name": {
+      "accuracy": 0.3793103448275862,
+      "support": 29
+    },
+    "I-arrive_time.end_time": {
+      "accuracy": 1.0,
+      "support": 8
+    },
+    "I-arrive_time.start_time": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "I-arrive_time.time": {
+      "accuracy": 0.9714285714285714,
+      "support": 35
+    },
+    "I-arrive_time.time_relative": {
+      "accuracy": 0.0,
+      "support": 4
+    },
+    "I-city_name": {
+      "accuracy": 0.41935483870967744,
+      "support": 31
+    },
+    "I-class_type": {
+      "accuracy": 1.0,
+      "support": 17
+    },
+    "I-cost_relative": {
+      "accuracy": 0.6666666666666666,
+      "support": 3
+    },
+    "I-depart_date.day_number": {
+      "accuracy": 1.0,
+      "support": 15
+    },
+    "I-depart_time.end_time": {
+      "accuracy": 0.6666666666666666,
+      "support": 3
+    },
+    "I-depart_time.period_of_day": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "I-depart_time.start_time": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "I-depart_time.time": {
+      "accuracy": 1.0,
+      "support": 52
+    },
+    "I-depart_time.time_relative": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "I-fare_amount": {
+      "accuracy": 1.0,
+      "support": 2
+    },
+    "I-flight_mod": {
+      "accuracy": 0.16666666666666666,
+      "support": 6
+    },
+    "I-flight_number": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "I-flight_time": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "I-fromloc.airport_name": {
+      "accuracy": 1.0,
+      "support": 15
+    },
+    "I-fromloc.city_name": {
+      "accuracy": 0.9943820224719101,
+      "support": 178
+    },
+    "I-fromloc.state_name": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "I-restriction_code": {
+      "accuracy": 1.0,
+      "support": 3
+    },
+    "I-return_date.date_relative": {
+      "accuracy": 0.0,
+      "support": 3
+    },
+    "I-round_trip": {
+      "accuracy": 1.0,
+      "support": 71
+    },
+    "I-state_name": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "I-stoploc.city_name": {
+      "accuracy": 0.8,
+      "support": 10
+    },
+    "I-toloc.airport_name": {
+      "accuracy": 1.0,
+      "support": 3
+    },
+    "I-toloc.city_name": {
+      "accuracy": 0.9924528301886792,
+      "support": 265
+    },
+    "I-toloc.state_name": {
+      "accuracy": 1.0,
+      "support": 1
+    },
+    "I-transport_type": {
+      "accuracy": 0.0,
+      "support": 1
+    },
+    "O": {
+      "accuracy": 0.9974697270919934,
+      "support": 5533
+    }
+  },
+  "micro_precision": 0.9399578651685393,
+  "micro_recall": 0.9436023968981319,
+  "micro_f1": 0.9417766051011434,
+  "macro_precision": 0.7642344095225644,
+  "macro_recall": 0.7354535917299936,
+  "macro_f1": 0.725322644638636
+}

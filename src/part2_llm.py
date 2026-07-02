@@ -20,7 +20,9 @@ from model import BertSeqLabeler
 from evaluate import compute_metrics
 
 
-from openai import OpenAI
+import time
+
+from openai import OpenAI, APIConnectionError, APIStatusError, RateLimitError
 
 # 1. Stratified sampling                                                      
 def stratified_sample(examples: List, intents: List[str], n: int, seed: int = 42):
@@ -176,17 +178,34 @@ def parse_tags(response: str, n_tokens: int, allowed: set) -> List[str]:
     return tags[:n_tokens]
 
 
-# 4. LLM call                                                                 
-def call_llm(prompt: str, model: str, base_url: str | None, temperature: float):
-    """One request, one user message, no conversation history."""
+# 4. LLM call
+def _retry_delay_hint(err: Exception) -> float | None:
+    """Extract the server-suggested wait ('Please retry in 11.9s') if present."""
+    m = re.search(r"retry in ([\d.]+)\s*s", str(err), flags=re.IGNORECASE)
+    return float(m.group(1)) if m else None
 
+
+def call_llm(prompt: str, model: str, base_url: str | None, temperature: float,
+             max_retries: int = 6):
     client = OpenAI(base_url=base_url) if base_url else OpenAI()
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[{"role": "user", "content": prompt}],
-        temperature=temperature,
-    )
-    return resp.choices[0].message.content
+    for attempt in range(max_retries + 1):
+        try:
+            resp = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=temperature,
+            )
+            return resp.choices[0].message.content
+        except (RateLimitError, APIConnectionError, APIStatusError) as err:
+            retriable = not isinstance(err, APIStatusError) or \
+                isinstance(err, RateLimitError) or err.status_code >= 500
+            if not retriable or attempt == max_retries:
+                raise
+            delay = _retry_delay_hint(err) or min(60.0, 4.0 * 2 ** attempt)
+            tqdm.write(f"  transient LLM error ({type(err).__name__}); "
+                       f"retrying in {delay + 1:.0f}s "
+                       f"[attempt {attempt + 1}/{max_retries}]")
+            time.sleep(delay + 1)
 
 
 # Part-1 model inference on the same 20 samples                               
@@ -236,6 +255,9 @@ def main():
     ap.add_argument("--model", default="gpt-4o-mini", help="LLM model name")
     ap.add_argument("--base_url", default=None, help="OpenAI-compatible base URL (e.g. local server)")
     ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--sleep", type=float, default=0.0,
+                    help="seconds to pause after each LLM call (e.g. 4 keeps "
+                         "2 calls/sample under a 15-requests/minute free tier)")
     ap.add_argument("--part1_run", default="outputs/run", help="Part-1 run dir with best_model.pt")
     ap.add_argument("--bert_model", default="bert-base-uncased")
     ap.add_argument("--output_dir", default="outputs/part2")
@@ -283,12 +305,17 @@ def main():
     y_true = [tags for _, tags in samples]
 
     # LLM zero-shot & few-shot
+    partial_path = os.path.join(args.output_dir, "predictions.partial.json")
     zero_pred, few_pred, logs = [], [], []
     for tokens, tags in tqdm(samples, desc="LLM zero+few-shot", dynamic_ncols=True):
         z_prompt = build_prompt(tokens, ds["labels"], shots=None)
         f_prompt = build_prompt(tokens, ds["labels"], shots=shots)
         z_resp = call_llm(z_prompt, args.model, args.base_url, args.temperature)
+        if args.sleep > 0:
+            time.sleep(args.sleep)
         f_resp = call_llm(f_prompt, args.model, args.base_url, args.temperature)
+        if args.sleep > 0:
+            time.sleep(args.sleep)
         z_tags = parse_tags(z_resp, len(tokens), allowed)
         f_tags = parse_tags(f_resp, len(tokens), allowed)
         zero_pred.append(z_tags)
@@ -296,6 +323,10 @@ def main():
         logs.append({"tokens": tokens, "gold": tags,
                      "zero_raw": z_resp, "few_raw": f_resp,
                      "zero": z_tags, "few": f_tags})
+        # crash insurance: completed samples survive any later failure
+        utils.save_json(logs, partial_path)
+    if os.path.exists(partial_path):
+        os.remove(partial_path)
 
     # Part-1 model on the same samples
     part1_pred = part1_predict(args.part1_run, samples, args.bert_model)

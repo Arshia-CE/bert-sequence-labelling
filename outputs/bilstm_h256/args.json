@@ -9,7 +9,7 @@
   "num_frozen_layers": 10,
   "max_len": 128,
   "batch_size": 32,
-  "epochs": 15,
+  "epochs": 40,
   "lr": 3e-05,
   "weight_decay": 0.01,
   "seed": 42,

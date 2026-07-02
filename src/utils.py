@@ -7,9 +7,10 @@ import random
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
+
 
 def set_seed(seed: int = 42):
-    import numpy as np
     random.seed(seed)
     np.random.seed(seed)
     try:

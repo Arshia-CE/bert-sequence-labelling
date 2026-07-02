@@ -10,7 +10,7 @@ import data as data_mod
 import utils
 from model import BertSeqLabeler, count_trainable
 from evaluate import predict, compute_metrics, print_metrics
-
+from tqdm import tqdm
 
 import torch
 from transformers import AutoTokenizer
@@ -38,7 +38,7 @@ def build_loaders(args, tokenizer, label2id):
 def run_epoch(model, loader, optimizer, device, train: bool, desc: str = ""):
     model.train() if train else model.eval()
     total, n = 0.0, 0
-    from tqdm import tqdm
+
     ctx = torch.enable_grad() if train else torch.no_grad()
     with ctx:
         pbar = tqdm(loader, desc=desc or ("train" if train else "eval"),

@@ -86,9 +86,6 @@ matches that description, and the archive is exactly the English portion:
 ```bash
 pip install -r requirements.txt
 
-# torch-free check of the data pipeline
-python src/sanity_check.py --data_dir data/Format2/atis
-
 # Part 1 — train one model (Bi-LSTM head shown; use --head mlp for the MLP)
 python src/train.py --head bilstm --hidden_dim 256 --num_head_layers 1 \
     --epochs 15 --batch_size 32 --lr 3e-5 \
@@ -98,9 +95,11 @@ python src/train.py --head bilstm --hidden_dim 256 --num_head_layers 1 \
 python src/run_experiments.py --epochs 8 --output_dir outputs/experiments
 
 # Part 2 — LLM zero-shot / few-shot vs. the Part-1 model on 20 samples
-export OPENAI_API_KEY=...            # or point --base_url at a local server
-python src/part2_llm.py --model gpt-4o-mini \
-    --part1_run outputs/bilstm_h256 --output_dir outputs/part2
+$env:OPENAI_API_KEY = "PASTE_YOUR_GEMINI_KEY_HERE"
+python src/part2_llm.py --model gemini-2.0-flash `
+    --base_url https://generativelanguage.googleapis.com/v1beta/openai/ `
+    --stratify_by slot `
+    --part1_run outputs/mlp_h256 --output_dir outputs/part2
 ```
 
 A GPU is strongly recommended for Part 1. On the first run, `transformers`
